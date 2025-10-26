@@ -1,181 +1,208 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pokédex Modal Mejorado</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body {
-      background: linear-gradient(to bottom right, #ffe5e5, #ffffff);
-    }
-    /* Animaciones del modal */
-    .modal-show {
-      animation: fadeIn 0.3s ease-out forwards;
-    }
-    .modal-hide {
-      animation: fadeOut 0.3s ease-out forwards;
-    }
-    @keyframes fadeIn {
-      0% {opacity: 0; transform: scale(0.8);}
-      100% {opacity: 1; transform: scale(1);}
-    }
-    @keyframes fadeOut {
-      0% {opacity: 1; transform: scale(1);}
-      100% {opacity: 0; transform: scale(0.8);}
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pokédex Completa</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { background: linear-gradient(to bottom right, #ffe5e5, #ffffff); }
+  .modal-show { animation: fadeIn 0.3s ease-out forwards; }
+  .modal-hide { animation: fadeOut 0.3s ease-out forwards; }
+  @keyframes fadeIn { 0% {opacity:0; transform:scale(0.8);} 100% {opacity:1; transform:scale(1);} }
+  @keyframes fadeOut { 0% {opacity:1; transform:scale(1);} 100% {opacity:0; transform:scale(0.8);} }
+  /* Sugerencias */
+  #suggestions {
+    position:absolute; 
+    z-index:50; 
+    background:white; 
+    border:1px solid #ccc; 
+    border-radius:0.5rem; 
+    max-height:200px; 
+    overflow-y:auto; 
+    width:100%;
+    top:100%;
+    left:0;
+  }
+  #suggestions div { padding:0.5rem; cursor:pointer; }
+  #suggestions div:hover { background:#fef2f2; }
+</style>
 </head>
-<body class="flex flex-col items-center min-h-screen">
+<body class="flex flex-col items-center min-h-screen relative">
 
-  <h1 class="text-4xl sm:text-5xl font-extrabold text-red-600 mt-10 mb-6 text-center">Pokémon</h1>
+<h1 class="text-4xl sm:text-5xl font-extrabold text-red-600 mt-10 mb-6 text-center">Pokédex Completa</h1>
 
-  <!-- Buscador -->
-  <div class="flex flex-col sm:flex-row items-center gap-3 mb-8 w-11/12 sm:w-auto">
-    <input 
-      id="pokemonInput" 
-      type="text" 
-      placeholder="Nombre o ID de Pokémon" 
-      class="border border-gray-300 rounded-lg px-4 py-2 w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-red-400"
-    >
-    <button 
-      id="searchBtn" 
-      class="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition w-full sm:w-auto"
-    >Buscar</button>
+<!-- Buscador con sugerencias -->
+<div class="flex flex-col sm:flex-row items-center gap-3 mb-8 w-11/12 sm:w-auto relative">
+  <div class="relative w-full sm:w-72">
+    <input id="pokemonInput" type="text" placeholder="Nombre o ID de Pokémon"
+      class="border border-gray-300 rounded-lg px-4 py-2 w-full focus:outline-none focus:ring-2 focus:ring-red-400"
+      autocomplete="off">
+    <div id="suggestions" class="hidden"></div>
   </div>
+  <button id="searchBtn"
+    class="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition w-full sm:w-auto">Buscar</button>
+</div>
 
-  <!-- Contenedor de Pokémon -->
-  <div id="pokemonContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6 p-4 w-full sm:w-11/12 lg:w-10/12"></div>
+<!-- Contenedor de Pokémon -->
+<div id="pokemonContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6 p-4 w-full sm:w-11/12 lg:w-10/12"></div>
 
-  <!-- Paginación -->
-  <div class="flex gap-4 mb-10 mt-6">
-    <button id="prevBtn" class="bg-gray-300 px-4 py-2 rounded-lg hover:bg-gray-400 transition">⬅️ Anterior</button>
-    <button id="nextBtn" class="bg-gray-300 px-4 py-2 rounded-lg hover:bg-gray-400 transition">➡️ Siguiente</button>
+<!-- Paginación -->
+<div class="flex gap-4 mb-10 mt-6">
+  <button id="prevBtn" class="bg-gray-300 px-4 py-2 rounded-lg hover:bg-gray-400 transition">⬅️ Anterior</button>
+  <button id="nextBtn" class="bg-gray-300 px-4 py-2 rounded-lg hover:bg-gray-400 transition">➡️ Siguiente</button>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex justify-center items-center">
+  <div id="modalContentContainer" class="bg-gradient-to-br from-red-100 to-white rounded-2xl shadow-2xl w-11/12 sm:w-96 p-6 relative opacity-0 scale-95">
+    <button id="closeModal" class="absolute top-3 right-3 text-gray-500 hover:text-red-500 text-2xl font-bold">&times;</button>
+    <div id="modalContent" class="text-center"></div>
   </div>
+</div>
 
-  <!-- Modal -->
-  <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex justify-center items-center">
-    <div id="modalContentContainer" class="bg-gradient-to-br from-red-100 to-white rounded-2xl shadow-2xl w-11/12 sm:w-96 p-6 relative opacity-0 scale-95">
-      <button id="closeModal" class="absolute top-3 right-3 text-gray-500 hover:text-red-500 text-2xl font-bold">&times;</button>
-      <div id="modalContent" class="text-center"></div>
-    </div>
-  </div>
+<script>
+const container = document.getElementById("pokemonContainer");
+const searchBtn = document.getElementById("searchBtn");
+const input = document.getElementById("pokemonInput");
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const modal = document.getElementById("modal");
+const modalContent = document.getElementById("modalContent");
+const modalContainer = document.getElementById("modalContentContainer");
+const closeModal = document.getElementById("closeModal");
+const suggestions = document.getElementById("suggestions");
 
-  <script>
-    const container = document.getElementById("pokemonContainer");
-    const searchBtn = document.getElementById("searchBtn");
-    const input = document.getElementById("pokemonInput");
-    const prevBtn = document.getElementById("prevBtn");
-    const nextBtn = document.getElementById("nextBtn");
-    const modal = document.getElementById("modal");
-    const modalContent = document.getElementById("modalContent");
-    const modalContainer = document.getElementById("modalContentContainer");
-    const closeModal = document.getElementById("closeModal");
+let offset = 0;
+const limit = 20;
+let allPokemonList = [];
+let searchMode = false;
 
-    let offset = 0;
-    const limit = 20;
+// Cargar todos los nombres para sugerencias
+async function loadAllPokemonNames() {
+  const res = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=2000`);
+  const data = await res.json();
+  allPokemonList = data.results.map(p => p.name);
+}
 
-    // Cargar lista de Pokémon
-    async function cargarPokemons() {
-      container.innerHTML = "<p class='text-gray-500 col-span-full text-center'>Cargando...</p>";
-      const res = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${limit}&offset=${offset}`);
-      const data = await res.json();
-      container.innerHTML = "";
-      for (const p of data.results) {
-        const pokeData = await fetch(p.url).then(res => res.json());
-        mostrarPokemon(pokeData);
-      }
-    }
+// Cargar Pokémon (paginado)
+async function cargarPokemons() {
+  searchMode = false;
+  container.innerHTML = "<p class='text-gray-500 col-span-full text-center'>Cargando...</p>";
+  const res = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${limit}&offset=${offset}`);
+  const data = await res.json();
+  container.innerHTML = "";
+  for (const p of data.results) {
+    const pokeData = await fetch(p.url).then(r => r.json());
+    mostrarPokemon(pokeData);
+  }
+}
 
-    // Buscar Pokémon
-    async function buscarPokemon() {
-      const name = input.value.toLowerCase().trim();
-      if (!name) return;
-      container.innerHTML = "";
-      try {
-        const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${name}`);
-        if (!res.ok) throw new Error("Pokémon no encontrado");
-        const data = await res.json();
-        mostrarPokemon(data);
-      } catch (error) {
-        container.innerHTML = "<p class='text-red-500 font-bold col-span-full text-center'>❌ Pokémon no encontrado</p>";
-      }
-    }
+// Mostrar Pokémon en tarjeta
+function mostrarPokemon(data) {
+  const card = document.createElement("div");
+  card.className = "bg-white rounded-xl shadow-lg p-3 sm:p-4 text-center hover:scale-105 transition transform duration-300";
+  card.innerHTML = `
+    <img src="${data.sprites.other["official-artwork"].front_default}" alt="${data.name}"
+      class="mx-auto w-20 h-20 sm:w-32 sm:h-32 cursor-pointer transition hover:scale-110"
+      onclick="openModal(${data.id})">
+    <h2 class="text-lg sm:text-xl font-bold capitalize mt-2">${data.name}</h2>
+    <p class="text-gray-600 text-sm sm:text-base">#${data.id}</p>
+  `;
+  container.appendChild(card);
+}
 
-    // Mostrar Pokémon en tarjeta
-    function mostrarPokemon(data) {
-      const card = document.createElement("div");
-      card.className = "bg-white rounded-xl shadow-lg p-3 sm:p-4 text-center hover:scale-105 transition transform duration-300";
+// Abrir modal
+async function openModal(id) {
+  const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+  const data = await res.json();
+  modalContent.innerHTML = `
+    <img src="${data.sprites.other["official-artwork"].front_default}" alt="${data.name}" class="mx-auto w-32 h-32 sm:w-40 sm:h-40 mb-3">
+    <h2 class="text-2xl font-bold capitalize mb-2">${data.name}</h2>
+    <p><span class="font-semibold">#ID:</span> ${data.id}</p>
+    <p><span class="font-semibold">Tipo:</span> ${data.types.map(t=>t.type.name).join(", ")}</p>
+    <p><span class="font-semibold">Altura:</span> ${(data.height/10).toFixed(1)} m</p>
+    <p><span class="font-semibold">Peso:</span> ${(data.weight/10).toFixed(1)} kg</p>
+    <p><span class="font-semibold">Habilidades:</span> ${data.abilities.map(a=>a.ability.name).join(", ")}</p>
+  `;
+  modal.classList.remove("hidden");
+  modalContainer.classList.remove("modal-hide");
+  modalContainer.classList.add("modal-show");
+  modalContainer.style.opacity = "1";
+  modalContainer.style.transform = "scale(1)";
+}
 
-      card.innerHTML = `
-        <img 
-          src="${data.sprites.other["official-artwork"].front_default}" 
-          alt="${data.name}" 
-          class="mx-auto w-20 h-20 sm:w-32 sm:h-32 cursor-pointer transition hover:scale-110"
-          onclick="openModal(${data.id})"
-        >
-        <h2 class="text-lg sm:text-xl font-bold capitalize mt-2">${data.name}</h2>
-        <p class="text-gray-600 text-sm sm:text-base">#${data.id}</p>
-      `;
-      container.appendChild(card);
-    }
+// Cerrar modal
+function closeModalFunc() {
+  modalContainer.classList.remove("modal-show");
+  modalContainer.classList.add("modal-hide");
+  setTimeout(() => {
+    modal.classList.add("hidden");
+    modalContainer.style.opacity = "0";
+    modalContainer.style.transform = "scale(0.95)";
+  }, 300);
+}
+closeModal.addEventListener("click", closeModalFunc);
+modal.addEventListener("click", e => { if(e.target===modal) closeModalFunc(); });
 
-    // Abrir modal con animación
-    async function openModal(id) {
-      const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
-      const data = await res.json();
-      modalContent.innerHTML = `
-        <img src="${data.sprites.other["official-artwork"].front_default}" alt="${data.name}" class="mx-auto w-32 h-32 sm:w-40 sm:h-40 mb-3">
-        <h2 class="text-2xl font-bold capitalize mb-2">${data.name}</h2>
-        <p><span class="font-semibold">#ID:</span> ${data.id}</p>
-        <p><span class="font-semibold">Tipo:</span> ${data.types.map(t => t.type.name).join(", ")}</p>
-        <p><span class="font-semibold">Altura:</span> ${(data.height/10).toFixed(1)} m</p>
-        <p><span class="font-semibold">Peso:</span> ${(data.weight/10).toFixed(1)} kg</p>
-        <p><span class="font-semibold">Habilidades:</span> ${data.abilities.map(a => a.ability.name).join(", ")}</p>
-      `;
-      modal.classList.remove("hidden");
-      modalContainer.classList.remove("modal-hide");
-      modalContainer.classList.add("modal-show");
-      modalContainer.style.opacity = "1";
-      modalContainer.style.transform = "scale(1)";
-    }
+// Buscar Pokémon
+async function buscarPokemon(name) {
+  if(!name) return;
+  container.innerHTML = "";
+  try {
+    const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${name}`);
+    if(!res.ok) throw new Error("No encontrado");
+    const data = await res.json();
+    mostrarPokemon(data);
+    searchMode = true;
+  } catch(e) {
+    container.innerHTML = "<p class='text-red-500 font-bold col-span-full text-center'>❌ Pokémon no encontrado</p>";
+  }
+}
 
-    // Cerrar modal con animación
-    function closeModalFunc() {
-      modalContainer.classList.remove("modal-show");
-      modalContainer.classList.add("modal-hide");
-      setTimeout(() => {
-        modal.classList.add("hidden");
-        modalContainer.style.opacity = "0";
-        modalContainer.style.transform = "scale(0.95)";
-      }, 300);
-    }
+// Paginación
+prevBtn.addEventListener("click", () => {
+  if(searchMode) return;
+  if(offset >= limit){ offset -= limit; cargarPokemons(); }
+});
+nextBtn.addEventListener("click", () => {
+  if(searchMode) return;
+  offset += limit;
+  cargarPokemons();
+});
 
-    closeModal.addEventListener("click", closeModalFunc);
-    modal.addEventListener("click", (e) => {
-      if(e.target === modal) closeModalFunc();
-    });
+// Eventos búsqueda
+searchBtn.addEventListener("click", ()=> buscarPokemon(input.value.toLowerCase().trim()));
+input.addEventListener("keypress", e => { if(e.key==="Enter") buscarPokemon(input.value.toLowerCase().trim()); });
 
-    // Paginación
-    prevBtn.addEventListener("click", () => {
-      if(offset >= limit){
-        offset -= limit;
-        cargarPokemons();
-      }
-    });
-    nextBtn.addEventListener("click", () => {
-      offset += limit;
-      cargarPokemons();
-    });
+// Sugerencias + volver a lista paginada si borra input
+input.addEventListener("input", () => {
+  const value = input.value.toLowerCase().trim();
 
-    // Búsqueda
-    searchBtn.addEventListener("click", buscarPokemon);
-    input.addEventListener("keypress", (e) => {
-      if(e.key === "Enter") buscarPokemon();
-    });
-
-    // Inicial
+  // Si el input está vacío, volver a lista paginada
+  if(!value){
+    suggestions.classList.add("hidden");
+    searchMode = false;
     cargarPokemons();
-  </script>
+    return;
+  }
+
+  // Mostrar sugerencias
+  const filtered = allPokemonList.filter(name => name.startsWith(value)).slice(0,6);
+  suggestions.innerHTML = filtered.map(n => `<div onclick="selectSuggestion('${n}')">${n}</div>`).join("");
+  suggestions.classList.toggle("hidden", filtered.length===0);
+});
+
+function selectSuggestion(name) {
+  input.value = name;
+  suggestions.classList.add("hidden");
+  buscarPokemon(name);
+}
+
+// Inicial
+loadAllPokemonNames();
+cargarPokemons();
+</script>
+
 </body>
 </html>
